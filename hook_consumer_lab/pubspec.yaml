@@ -1,0 +1,16 @@
+name: hook_consumer_lab
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  hook_dependency:
+    path: ../hook_dependency
+  hooks: ^2.2.0
+
+hooks:
+  user_defines:
+    hook_consumer_lab:
+      lab_mode: positive

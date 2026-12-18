@@ -1,0 +1,70 @@
+name: package:boring pub build-hook lab
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  positive:
+    name: Synthetic token visible to dependency hook
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b
+        with:
+          sdk: stable
+      - name: Record runtime
+        run: |
+          dart --version
+          uname -a
+          cat /etc/os-release
+      - name: Install dependencies
+        working-directory: hook_consumer_lab
+        run: |
+          test ! -f pubspec.lock
+          dart pub get
+      - name: Run tool with synthetic GH_TOKEN
+        working-directory: hook_consumer_lab
+        env:
+          GH_TOKEN: SYNTHETIC_GH_TOKEN_NOT_A_CREDENTIAL_20261218
+        run: dart run tool/regenerate_hashes.dart
+      - name: Verify token observation
+        run: |
+          marker=/tmp/dart-hook-lab-results-20261218/hook-env-result.txt
+          test -f "$marker"
+          cat "$marker"
+          grep -q 'gh_token_present=true:gh_token_length=44:synthetic_token_exact_match=true' "$marker"
+          echo POSITIVE_RESULT=PASS
+
+  no-token-control:
+    name: Matched no-token control
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b
+        with:
+          sdk: stable
+      - name: Install dependencies
+        working-directory: hook_consumer_lab
+        run: |
+          test ! -f pubspec.lock
+          dart pub get
+      - name: Run tool without GH_TOKEN
+        working-directory: hook_consumer_lab
+        run: dart run tool/regenerate_hashes.dart
+      - name: Verify token absence
+        run: |
+          marker=/tmp/dart-hook-lab-results-20261218/hook-env-result.txt
+          test -f "$marker"
+          cat "$marker"
+          if grep -q 'gh_token_present=true' "$marker"; then
+            echo 'CONTROL_RESULT=FAIL'
+            exit 1
+          fi
+          echo CONTROL_RESULT=PASS

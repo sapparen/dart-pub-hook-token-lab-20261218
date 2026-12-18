@@ -1,0 +1,9 @@
+name: hook_dependency
+version: 0.3.4
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  hooks: ^2.2.0
